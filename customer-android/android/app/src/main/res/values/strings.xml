@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Runns</string>
+    <string name="title_activity_main">Runns</string>
+    <string name="package_name">ng.kopkad.runns</string>
+    <string name="custom_url_scheme">ng.kopkad.runns</string>
+</resources>

@@ -1,0 +1,101 @@
+name: customer-android
+
+# Builds and publishes the Runns customer Android app (customer-android/). It lives in this public
+# repo because Actions on public repositories run on free standard runners; the private Runns repo
+# keeps its minutes for the API and the website (founder, 29 Dec 2026).
+#
+# runns.kopkad.ng/app redirects to the fixed release `customer`, asset runns.apk. Each build from
+# main also adds a versioned release `customer-vX`. Neither is marked "latest": the agent app's
+# link (runns.kopkad.ng/agent/app) uses this repo's latest release.
+#
+# Signing secrets are read only on pushes to main and manual runs, never on pull requests, so a
+# pull request (from a fork or not) can't reach the release key.
+
+on:
+  pull_request:
+    paths: ["customer-android/**", ".github/workflows/customer-android.yml"]
+  push:
+    branches: [main]
+    paths: ["customer-android/**", ".github/workflows/customer-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: customer-android
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest # a standard runner: free on a public repo (never a larger runner)
+    timeout-minutes: 30
+    permissions:
+      contents: write # create and update the releases in this repo
+    env:
+      # Empty on pull requests: they build with the debug key and publish nothing.
+      TRUSTED: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: customer-android/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Copy the config into the Android project
+        run: npx cap sync android
+      - name: Release keystore (main only)
+        if: env.TRUSTED == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.RUNNS_ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RUNNS_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RUNNS_ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Add the RUNNS_ANDROID_* signing secrets to this repo (customer-android/README.md). Without them nothing is published."
+            exit 1
+          fi
+          jks="$RUNNER_TEMP/runns-release.jks"
+          # Pasting into GitHub can add spaces or line breaks: drop them before decoding.
+          if ! printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$jks"; then
+            echo "::error::RUNNS_ANDROID_KEYSTORE_B64 isn't valid base64. Set it again from the file."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null; then
+            echo "::error::The keystore opened, but RUNNS_ANDROID_KEYSTORE_PASSWORD or RUNNS_ANDROID_KEY_ALIAS doesn't match it."
+            exit 1
+          fi
+          echo "RUNNS_KEYSTORE_PATH=$jks" >> "$GITHUB_ENV"
+      - name: Build the APK (release-signed on main, debug-signed on pull requests)
+        working-directory: customer-android/android
+        env:
+          RUNNS_KEYSTORE_PASSWORD: ${{ env.TRUSTED == 'true' && secrets.RUNNS_ANDROID_KEYSTORE_PASSWORD || '' }}
+          RUNNS_KEY_ALIAS: ${{ env.TRUSTED == 'true' && secrets.RUNNS_ANDROID_KEY_ALIAS || '' }}
+          RUNNS_KEY_PASSWORD: ${{ env.TRUSTED == 'true' && secrets.RUNNS_ANDROID_KEY_PASSWORD || '' }}
+          RUNNS_VERSION_CODE: ${{ github.run_number }}
+          RUNNS_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleRelease --stacktrace
+      - name: Publish for customers to download
+        if: env.TRUSTED == 'true'
+        working-directory: customer-android/android/app/build/outputs/apk/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.0.${{ github.run_number }}
+        run: |
+          cp app-release.apk runns.apk
+          notes="Runns for customers. Install: open the file on your Android phone and sign in with your phone number."
+          gh release create "customer-v$VERSION" runns.apk -R "$GITHUB_REPOSITORY" --title "Runns $VERSION (customers)" --notes "$notes" --latest=false
+          # The fixed download the website links to: created once, then its APK is replaced.
+          gh release view customer -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create customer -R "$GITHUB_REPOSITORY" --title "Runns for customers (current)" --notes "$notes" --latest=false
+          gh release upload customer runns.apk -R "$GITHUB_REPOSITORY" --clobber
