@@ -1,0 +1,17 @@
+{
+  "name": "runns-agent-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Runns Agent: the agent web app in an Android shell that keeps sharing location during a delivery.",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "1.3.2",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}

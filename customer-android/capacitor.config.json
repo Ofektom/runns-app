@@ -1,0 +1,17 @@
+{
+  "appId": "ng.kopkad.runns",
+  "appName": "Runns",
+  "webDir": "www",
+  "server": {
+    "url": "https://runns.kopkad.ng/order",
+    "allowNavigation": ["runns.kopkad.ng", "app.kopkad.ng", "*.paystack.com", "*.paystack.co"],
+    "androidScheme": "https"
+  },
+  "android": {
+    "useLegacyBridge": true,
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  }
+}

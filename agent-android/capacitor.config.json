@@ -1,0 +1,17 @@
+{
+  "appId": "ng.kopkad.runns.agent",
+  "appName": "Runns Agent",
+  "webDir": "www",
+  "server": {
+    "url": "https://runns.kopkad.ng/agent",
+    "allowNavigation": ["runns.kopkad.ng"],
+    "androidScheme": "https"
+  },
+  "android": {
+    "useLegacyBridge": true,
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  }
+}
