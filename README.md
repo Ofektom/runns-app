@@ -1,13 +1,7 @@
 # runns-app
 
-Public home of the two Runns Android apps: their code, their builds and their downloads. Both
-build here because Actions on public repos run on free standard runners.
+Public downloads of the Runns Android apps. The apps' code and builds live in the private Runns
+repo (`mobile/`); its workflows upload each signed APK here.
 
-- **Runns (customers):** `customer-android/`, workflow `customer-android`. Download:
-  runns.kopkad.ng/app (the fixed release `customer`, asset `runns.apk`).
-- **Runns Agent:** `agent-android/`, workflow `agent-android`. Download:
-  runns.kopkad.ng/agent/app (the latest release, asset `runns-agent.apk`).
-
-Both apps load the Runns web app; neither holds keys or secrets. Release signing uses four
-repository secrets (`RUNNS_ANDROID_*`) that pull requests can't read; builds from `main` sign
-with them and publish.
+- **Runns (customers):** runns.kopkad.ng/app, the fixed release `customer`, asset `runns.apk`.
+- **Runns Agent:** runns.kopkad.ng/agent/app, the latest release, asset `runns-agent.apk`.
